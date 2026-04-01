@@ -11,8 +11,12 @@ import {
   generateFastAckText,
   truncateFastAckInput,
   generateSteeringAckMessage,
+  buildUserInterjectPrompt,
+  buildUserSteeringHintPrompt,
+  USER_INTERJECTION_INSTRUCTION,
+  USER_STEERING_INSTRUCTION,
 } from './fastAckHelper.js';
-import { LlmRole } from 'src/telemetry/llmRole.js';
+import { LlmRole } from '../telemetry/llmRole.js';
 
 describe('truncateFastAckInput', () => {
   it('returns input as-is when below limit', () => {
@@ -99,6 +103,31 @@ describe('generateFastAckText', () => {
     });
 
     expect(result).toBe('Understood.');
+  });
+});
+
+describe('buildUserInterjectPrompt', () => {
+  it('wraps message text in user_input tags with interjection instruction', () => {
+    const result = buildUserInterjectPrompt('stop doing that');
+    expect(result).toContain('User interjection:');
+    expect(result).toContain('<user_input>');
+    expect(result).toContain('stop doing that');
+    expect(result).toContain('</user_input>');
+    expect(result).toContain(USER_INTERJECTION_INSTRUCTION);
+  });
+
+  it('normalizes whitespace in message text', () => {
+    const result = buildUserInterjectPrompt('  hello   world  ');
+    expect(result).toContain('hello world');
+  });
+
+  it('uses different instruction than steering hint', () => {
+    const interjection = buildUserInterjectPrompt('test');
+    const steering = buildUserSteeringHintPrompt('test');
+    expect(interjection).toContain(USER_INTERJECTION_INSTRUCTION);
+    expect(interjection).not.toContain(USER_STEERING_INSTRUCTION);
+    expect(steering).toContain(USER_STEERING_INSTRUCTION);
+    expect(steering).not.toContain(USER_INTERJECTION_INSTRUCTION);
   });
 });
 

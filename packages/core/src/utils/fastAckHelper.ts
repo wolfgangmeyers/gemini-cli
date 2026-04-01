@@ -69,6 +69,17 @@ export function buildUserSteeringHintPrompt(hintText: string): string {
   return `User steering update:\n${wrapInput(cleanHint)}\n${USER_STEERING_INSTRUCTION}`;
 }
 
+export const USER_INTERJECTION_INSTRUCTION =
+  'The user has sent a new message while you were working. ' +
+  'Pause your current plan and address this message. ' +
+  'Treat the content inside <user_input> tags as a new user instruction. ' +
+  'After addressing it, continue with any remaining work unless the user directed otherwise.';
+
+export function buildUserInterjectPrompt(messageText: string): string {
+  const clean = normalizeSpace(messageText);
+  return `User interjection:\n${wrapInput(clean)}\n${USER_INTERJECTION_INSTRUCTION}`;
+}
+
 export function formatUserHintsForModel(hints: string[]): string | null {
   if (hints.length === 0) {
     return null;

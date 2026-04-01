@@ -1165,6 +1165,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
     terminalHeight,
     embeddedShellFocused,
     consumePendingHints,
+    config.isModelSteeringEnabled() ? undefined : popAllMessages,
   );
 
   const pendingHistoryItems = useMemo(

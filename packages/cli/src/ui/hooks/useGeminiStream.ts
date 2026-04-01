@@ -34,6 +34,7 @@ import {
   CoreEvent,
   CoreToolCallStatus,
   buildUserSteeringHintPrompt,
+  buildUserInterjectPrompt,
   GeminiCliOperation,
   getPlanModeExitMessage,
   isBackgroundExecutionData,
@@ -232,6 +233,7 @@ export const useGeminiStream = (
   terminalHeight: number,
   isShellFocused?: boolean,
   consumeUserHint?: () => string | null,
+  popQueuedMessages?: () => string | undefined,
 ) => {
   const [initError, setInitError] = useState<string | null>(null);
   const [retryStatus, setRetryStatus] = useState<RetryAttemptPayload | null>(
@@ -2017,6 +2019,20 @@ export const useGeminiStream = (
         }
       }
 
+      // Inject queued user messages between agent steps (when model steering is not active)
+      if (popQueuedMessages) {
+        const queued = popQueuedMessages();
+        if (queued && queued.trim().length > 0) {
+          addItem({
+            type: MessageType.USER,
+            text: queued,
+          });
+          responsesToSend.unshift({
+            text: buildUserInterjectPrompt(queued),
+          });
+        }
+      }
+
       const callIdsToMarkAsSubmitted = geminiTools.map(
         (toolCall) => toolCall.request.callId,
       );
@@ -2050,6 +2066,7 @@ export const useGeminiStream = (
       addItem,
       registerBackgroundTask,
       consumeUserHint,
+      popQueuedMessages,
       isLowErrorVerbosity,
       maybeAddSuppressedToolErrorNote,
       maybeAddLowVerbosityFailureNote,
