@@ -1099,6 +1099,12 @@ Logging in with Google... Restarting Gemini CLI to continue.
     }
   }, [pendingRestorePrompt, inputHistory, historyManager.history]);
 
+  // Ref for popAllMessages to break circular dependency:
+  // useGeminiStream needs popAllMessages, useMessageQueue needs streamingState from useGeminiStream.
+  const popAllMessagesRef = useRef<(() => string | undefined) | undefined>(
+    undefined,
+  );
+
   const pendingHintsRef = useRef<string[]>([]);
   const [pendingHintCount, setPendingHintCount] = useState(0);
 
@@ -1165,7 +1171,9 @@ Logging in with Google... Restarting Gemini CLI to continue.
     terminalHeight,
     embeddedShellFocused,
     consumePendingHints,
-    config.isModelSteeringEnabled() ? undefined : popAllMessages,
+    config.isModelSteeringEnabled()
+      ? undefined
+      : () => popAllMessagesRef.current?.(),
   );
 
   const pendingHistoryItems = useMemo(
@@ -1241,6 +1249,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
     submitQuery,
     isMcpReady,
   });
+  popAllMessagesRef.current = popAllMessages;
 
   cancelHandlerRef.current = useCallback(
     (shouldRestorePrompt: boolean = true) => {
